@@ -80,6 +80,11 @@ public class AlarmService
             ScheduleAlarms(_currentTimings);
     }
 
+    public void TestSound()
+    {
+        PlayAdhan();
+    }
+
     private void FireAlarm(string prayerName)
     {
         System.Windows.Application.Current.Dispatcher.Invoke(() =>

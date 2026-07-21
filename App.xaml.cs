@@ -36,6 +36,9 @@ public partial class App : System.Windows.Application
         CreateTrayIcon();
         SetupDailyPrefetch();
 
+        // Apply startup registry setting
+        Settings.ApplyStartupRegistry();
+
         // Schedule alarms from cached timings if available
         AlarmService.TryScheduleFromCache();
 
@@ -57,8 +60,10 @@ public partial class App : System.Windows.Application
         base.OnExit(e);
     }
 
-    public void ApplyTheme(string themeName)
+    public static void ApplyTheme(string themeName)
     {
+        if (Current is not App app) return;
+
         var uri = themeName switch
         {
             "Light" => "Themes/Light.xaml",
@@ -71,8 +76,8 @@ public partial class App : System.Windows.Application
             Source = new Uri(uri, UriKind.Relative)
         };
 
-        Resources.MergedDictionaries.Clear();
-        Resources.MergedDictionaries.Add(dict);
+        app.Resources.MergedDictionaries.Clear();
+        app.Resources.MergedDictionaries.Add(dict);
     }
 
     public void ShowMainWindow()
@@ -131,6 +136,12 @@ public partial class App : System.Windows.Application
             ShowWidget();
     }
 
+    public void ShowSettings()
+    {
+        var win = new SettingsWindow();
+        win.ShowDialog();
+    }
+
     public void ExitApp()
     {
         _trayIcon?.Dispose();
@@ -171,6 +182,12 @@ public partial class App : System.Windows.Application
         var rescheduleItem = new System.Windows.Forms.ToolStripMenuItem("Reschedule Alarms");
         rescheduleItem.Click += (_, _) => AlarmService.Reschedule();
         menu.Items.Add(rescheduleItem);
+
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+
+        var settingsItem = new System.Windows.Forms.ToolStripMenuItem("Settings");
+        settingsItem.Click += (_, _) => ShowSettings();
+        menu.Items.Add(settingsItem);
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitApp());

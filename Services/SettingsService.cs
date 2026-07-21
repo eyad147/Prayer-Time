@@ -37,6 +37,16 @@ public class SettingsService
     public bool IshaAlarm { get; set; } = true;
     public int IshaOffset { get; set; }
 
+    // Azkar
+    public bool ShowAzkar { get; set; }
+    public int AzkarInterval { get; set; } = 30;
+    public int AzkarDismissTimeout { get; set; } = 15;
+
+    // Other
+    public bool ShowCalendar { get; set; }
+    public bool ShowQuranLog { get; set; }
+    public bool RunAtStartup { get; set; }
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -75,6 +85,12 @@ public class SettingsService
             MaghribOffset = loaded.MaghribOffset;
             IshaAlarm = loaded.IshaAlarm;
             IshaOffset = loaded.IshaOffset;
+            ShowAzkar = loaded.ShowAzkar;
+            AzkarInterval = loaded.AzkarInterval;
+            AzkarDismissTimeout = loaded.AzkarDismissTimeout;
+            ShowCalendar = loaded.ShowCalendar;
+            ShowQuranLog = loaded.ShowQuranLog;
+            RunAtStartup = loaded.RunAtStartup;
         }
         catch
         {
@@ -90,6 +106,32 @@ public class SettingsService
             if (dir != null) Directory.CreateDirectory(dir);
             var json = JsonSerializer.Serialize(this, JsonOptions);
             File.WriteAllText(SettingsPath, json);
+        }
+        catch
+        {
+            // Silently fail
+        }
+    }
+
+    public void ApplyStartupRegistry()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Run", true);
+            if (key == null) return;
+
+            if (RunAtStartup)
+            {
+                var exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+                if (exePath != null)
+                    key.SetValue("PrayerApp", $"\"{exePath}\"");
+            }
+            else
+            {
+                if (key.GetValue("PrayerApp") != null)
+                    key.DeleteValue("PrayerApp");
+            }
         }
         catch
         {
