@@ -168,6 +168,12 @@ public partial class App : System.Windows.Application
         win.Show();
     }
 
+    public void ShowTasbih()
+    {
+        var win = new TasbihWindow();
+        win.Show();
+    }
+
     public void ExitApp()
     {
         _trayIcon?.Dispose();
@@ -222,6 +228,10 @@ public partial class App : System.Windows.Application
         _azkarItem = new System.Windows.Forms.ToolStripMenuItem("Azkar");
         _azkarItem.Click += (_, _) => ToggleAzkar();
         menu.Items.Add(_azkarItem);
+
+        var tasbihItem = new System.Windows.Forms.ToolStripMenuItem("Tasbih Counter");
+        tasbihItem.Click += (_, _) => ShowTasbih();
+        menu.Items.Add(tasbihItem);
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
 

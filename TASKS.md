@@ -71,8 +71,8 @@
 - [] Runtime theme swap via `App.ApplyTheme()`
 
 ## M9: Tasbih Counter
-- [] TasbihWindow with counter
-- [] Persistence per tasbih name
+- [x] TasbihWindow with counter
+- [x] Persistence per tasbih name
 
 ---
 
