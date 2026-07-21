@@ -1,0 +1,144 @@
+<Window x:Class="PrayerApp.Views.QuranLogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Quran Reading Log"
+        Width="380" Height="540"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBg}"
+        TextElement.Foreground="{DynamicResource TextPrimary}"
+        TextElement.FontSize="13">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Stats cards row -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="{DynamicResource CardBg}" CornerRadius="8" Margin="0,0,3,0" Padding="8">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="TodayPages" FontSize="28" FontWeight="Bold"
+                               Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Today" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Background="{DynamicResource CardBg}" CornerRadius="8" Margin="3,0,3,0" Padding="8">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="WeekPages" FontSize="28" FontWeight="Bold"
+                               Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="This Week" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Background="{DynamicResource CardBg}" CornerRadius="8" Margin="3,0,0,0" Padding="8">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="MonthPages" FontSize="28" FontWeight="Bold"
+                               Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="This Month" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Second stats row -->
+        <Grid Grid.Row="1" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="{DynamicResource CardBg}" CornerRadius="8" Margin="0,0,3,0" Padding="8">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="TotalPages" FontSize="28" FontWeight="Bold"
+                               Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Total Pages" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Background="{DynamicResource CardBg}" CornerRadius="8" Margin="3,0,3,0" Padding="8">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="JuzCount" FontSize="28" FontWeight="Bold"
+                               Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Juz (20 pg)" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Background="{DynamicResource CardBg}" CornerRadius="8" Margin="3,0,0,0" Padding="8">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="StreakCount" FontSize="28" FontWeight="Bold"
+                               Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Streak" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                               HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Log entry -->
+        <Border Grid.Row="2" Background="{DynamicResource CardBg}" CornerRadius="8" Margin="0,12,0,8" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Log today's reading" FontSize="14" FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                    <Button Content="−" Grid.Column="1" Width="28" Height="28" FontSize="16" FontWeight="Bold"
+                            Click="OnDecrease" Cursor="Hand" Margin="0,0,4,0"/>
+                    <TextBox x:Name="PageInput" Grid.Column="2" Width="50" Height="28"
+                             TextAlignment="Center" FontSize="14" FontWeight="Bold"
+                             TextChanged="OnPageTextChanged"/>
+                    <Button Content="+" Grid.Column="3" Width="28" Height="28" FontSize="16" FontWeight="Bold"
+                            Click="OnIncrease" Cursor="Hand" Margin="4,0,0,0"/>
+                </Grid>
+                <TextBlock x:Name="MaxWarning" Grid.Row="1" Text="Max: 604 pages"
+                           FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                           Margin="0,4,0,0"/>
+            </Grid>
+        </Border>
+
+        <!-- Recent history -->
+        <Grid Grid.Row="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Recent Days" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="HistoryList" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource CardBg}"
+                                    CornerRadius="6" Margin="0,2" Padding="8,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding DateStr}" FontSize="13"/>
+                                    <TextBlock Text="{Binding Pages}" Grid.Column="1"
+                                               FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Accent}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

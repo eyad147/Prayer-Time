@@ -157,8 +157,8 @@ public partial class App : System.Windows.Application
 
     public void ShowQuranLog()
     {
-        // Will be implemented in M6
-        System.Windows.MessageBox.Show("Quran Log coming soon!", "Quran Log");
+        var win = new QuranLogWindow();
+        win.Show();
     }
 
     public void ExitApp()

@@ -47,14 +47,14 @@
 - [x] Tray menu entry (guarded by `ShowCalendar` setting)
 
 ## M6: Quran Reading Log
-- [] `QuranReadingTracker` with `Dictionary<string,int>` storage
-- [] Daily page logging (max 604 pages)
-- [] Weekly total
-- [] Monthly total
-- [] All-time total and juz calculation (20 pages = 1 juz)
-- [] Streak tracking
-- [] QuranReadingLogWindow popup
-- [] Tray menu entry (guarded by `ShowQuranLog` setting)
+- [x] `QuranReadingTracker` with `Dictionary<string,int>` storage
+- [x] Daily page logging (max 604 pages)
+- [x] Weekly total
+- [x] Monthly total
+- [x] All-time total and juz calculation (20 pages = 1 juz)
+- [x] Streak tracking
+- [x] QuranReadingLogWindow popup
+- [x] Tray menu entry (guarded by `ShowQuranLog` setting)
 
 ## M7: Azkar Reminders
 - [] Static collection of 22 adhkar with Arabic + transliteration
