@@ -1,0 +1,122 @@
+﻿<Window x:Class="PrayerApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:models="clr-namespace:PrayerApp.Models"
+        mc:Ignorable="d"
+        Title="Prayer Times" Height="520" Width="380"
+        MinHeight="480" MinWidth="340"
+        Background="{DynamicResource WindowBg}"
+        TextElement.Foreground="{DynamicResource TextPrimary}"
+        WindowStartupLocation="CenterScreen"
+        StateChanged="OnStateChanged"
+        Closing="OnClosing">
+    <Window.Resources>
+        <DataTemplate x:Key="PrayerItemTemplate" DataType="models:PrayerItemViewModel">
+            <Border Background="{DynamicResource CardBg}"
+                    BorderBrush="{DynamicResource Border}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Margin="0,3"
+                    Padding="14,10">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Opacity" Value="{Binding Opacity}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsNext}" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter Property="BorderThickness" Value="2"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Name}"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Time}"
+                               Grid.Column="1"
+                               FontSize="15"
+                               Foreground="{DynamicResource TextSecondary}"
+                               Margin="16,0,0,0"
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Countdown}"
+                               Grid.Column="2"
+                               FontSize="13"
+                               Foreground="{DynamicResource Accent}"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Location -->
+        <TextBlock x:Name="LocationText"
+                   FontSize="13"
+                   Foreground="{DynamicResource TextSecondary}"
+                   Text="Detecting location..."
+                   Margin="0,0,0,4"/>
+
+        <!-- Date -->
+        <TextBlock x:Name="DateText"
+                   FontSize="20"
+                   FontWeight="Bold"
+                   Grid.Row="1"
+                   Text="Loading..."/>
+
+        <!-- Hijri -->
+        <TextBlock x:Name="HijriText"
+                   FontSize="13"
+                   Foreground="{DynamicResource TextSecondary}"
+                   Grid.Row="2"
+                   Margin="0,2,0,12"/>
+
+        <!-- Next Prayer Banner -->
+        <Border x:Name="NextPrayerBanner"
+                Grid.Row="3"
+                Background="{DynamicResource Accent}"
+                CornerRadius="8"
+                Padding="14,10"
+                Margin="0,0,0,8"
+                VerticalAlignment="Top"
+                Visibility="Collapsed">
+            <TextBlock x:Name="NextPrayerText"
+                       FontSize="14"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextAccent}"
+                       TextAlignment="Center"/>
+        </Border>
+
+        <!-- Prayer List -->
+        <ItemsControl x:Name="PrayerList"
+                      Grid.Row="3"
+                      ItemTemplate="{StaticResource PrayerItemTemplate}"
+                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                      Focusable="False"/>
+
+        <!-- Loading / Error -->
+        <TextBlock x:Name="StatusText"
+                   Grid.Row="4"
+                   FontSize="13"
+                   Foreground="{DynamicResource TextSecondary}"
+                   TextAlignment="Center"
+                   Margin="0,8,0,0"/>
+    </Grid>
+</Window>
