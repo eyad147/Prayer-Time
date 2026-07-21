@@ -24,6 +24,8 @@ public partial class App : System.Windows.Application
     private System.Windows.Forms.ToolStripMenuItem? _widgetModeItem;
     private System.Windows.Forms.ToolStripMenuItem? _calendarItem;
     private System.Windows.Forms.ToolStripMenuItem? _quranLogItem;
+    private System.Windows.Forms.ToolStripMenuItem? _azkarItem;
+    private System.Timers.Timer? _azkarTimer;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -49,12 +51,16 @@ public partial class App : System.Windows.Application
 
         if (Settings.WidgetEnabled)
             ShowWidget();
+
+        SetupAzkarTimer();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         _dailyPrefetchTimer?.Stop();
         _dailyPrefetchTimer?.Dispose();
+        _azkarTimer?.Stop();
+        _azkarTimer?.Dispose();
         _trayIcon?.Dispose();
         _widgetWindow?.Close();
         AlarmService.ClearAlarms();
@@ -147,6 +153,7 @@ public partial class App : System.Windows.Application
             ShowWidget();
         else if (!Settings.WidgetEnabled && _widgetWindow != null)
             HideWidget();
+        SetupAzkarTimer();
     }
 
     public void ShowCalendar()
@@ -212,6 +219,10 @@ public partial class App : System.Windows.Application
         _quranLogItem.Click += (_, _) => ShowQuranLog();
         menu.Items.Add(_quranLogItem);
 
+        _azkarItem = new System.Windows.Forms.ToolStripMenuItem("Azkar");
+        _azkarItem.Click += (_, _) => ToggleAzkar();
+        menu.Items.Add(_azkarItem);
+
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
 
         var settingsItem = new System.Windows.Forms.ToolStripMenuItem("Settings");
@@ -241,6 +252,51 @@ public partial class App : System.Windows.Application
             _calendarItem.Visible = Settings.ShowCalendar;
         if (_quranLogItem != null)
             _quranLogItem.Visible = Settings.ShowQuranLog;
+        if (_azkarItem != null)
+        {
+            _azkarItem.Visible = Settings.ShowAzkar;
+            _azkarItem.Text = _azkarTimer?.Enabled == true ? "Disable Azkar" : "Enable Azkar";
+        }
+    }
+
+    private void SetupAzkarTimer()
+    {
+        _azkarTimer?.Stop();
+        _azkarTimer?.Dispose();
+        _azkarTimer = null;
+
+        if (!Settings.ShowAzkar) return;
+
+        var intervalMs = Settings.AzkarInterval * 60 * 1000;
+        _azkarTimer = new System.Timers.Timer(intervalMs)
+        {
+            AutoReset = true
+        };
+        _azkarTimer.Elapsed += (_, _) =>
+        {
+            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+            {
+                var popup = new AzkarPopup();
+                popup.Show();
+            });
+        };
+        _azkarTimer.Start();
+    }
+
+    public void ToggleAzkar()
+    {
+        if (_azkarTimer?.Enabled == true)
+        {
+            _azkarTimer.Stop();
+            Settings.ShowAzkar = false;
+        }
+        else
+        {
+            Settings.ShowAzkar = true;
+            SetupAzkarTimer();
+        }
+        Settings.Save();
+        UpdateFeatureMenuItems();
     }
 
     private void SetWidgetMode(string mode)

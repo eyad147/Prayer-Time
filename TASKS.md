@@ -57,12 +57,12 @@
 - [x] Tray menu entry (guarded by `ShowQuranLog` setting)
 
 ## M7: Azkar Reminders
-- [] Static collection of 22 adhkar with Arabic + transliteration
-- [] Random selection on each popup
-- [] AzkarPopup auto-dismiss timer
-- [] Toggle from tray menu and settings
-- [] Configurable interval (default 30 min) and dismiss timeout (default 15 sec)
-- [] Timer in `App.xaml.cs`
+- [x] Static collection of 22 adhkar with Arabic + transliteration
+- [x] Random selection on each popup
+- [x] AzkarPopup auto-dismiss timer
+- [x] Toggle from tray menu and settings
+- [x] Configurable interval (default 30 min) and dismiss timeout (default 15 sec)
+- [x] Timer in `App.xaml.cs`
 
 ## M8: Themes
 - [] Light.xaml resource dictionary
