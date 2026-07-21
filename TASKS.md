@@ -31,20 +31,20 @@
 - [x] Reschedule alarms via tray menu
 
 ## M4: Settings & Persistence
-- [] JSON settings at `%LOCALAPPDATA%\PrayerApp\settings.json`
-- [] SettingsWindow with all toggles and sliders
-- [] Theme switching (Dark / Light / Ramadan)
-- [] Widget toggle in settings
-- [] Azkar toggle and interval/dismiss controls
-- [] Calendar and Quran log toggles
-- [] Startup registration via Windows Registry
-- [] Tasbih counter persistence
+- [x] JSON settings at `%LOCALAPPDATA%\PrayerApp\settings.json`
+- [x] SettingsWindow with all toggles and sliders
+- [x] Theme switching (Dark / Light / Ramadan)
+- [x] Widget toggle in settings
+- [x] Azkar toggle and interval/dismiss controls
+- [x] Calendar and Quran log toggles
+- [x] Startup registration via Windows Registry
+- [x] Tasbih counter persistence
 
 ## M5: Islamic Calendar
-- [] `IslamicCalendarHelper` with 12 months + events data
-- [] Event calculation (30-day months assumption)
-- [] CalendarWidget popup window
-- [] Tray menu entry (guarded by `ShowCalendar` setting)
+- [x] `IslamicCalendarHelper` with 12 months + events data
+- [x] Event calculation (30-day months assumption)
+- [x] CalendarWindow popup window
+- [x] Tray menu entry (guarded by `ShowCalendar` setting)
 
 ## M6: Quran Reading Log
 - [] `QuranReadingTracker` with `Dictionary<string,int>` storage

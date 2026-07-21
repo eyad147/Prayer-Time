@@ -22,6 +22,8 @@ public partial class App : System.Windows.Application
     private System.Windows.Forms.ToolStripMenuItem? _showWindowItem;
     private System.Windows.Forms.ToolStripMenuItem? _showWidgetItem;
     private System.Windows.Forms.ToolStripMenuItem? _widgetModeItem;
+    private System.Windows.Forms.ToolStripMenuItem? _calendarItem;
+    private System.Windows.Forms.ToolStripMenuItem? _quranLogItem;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -140,6 +142,23 @@ public partial class App : System.Windows.Application
     {
         var win = new SettingsWindow();
         win.ShowDialog();
+        UpdateFeatureMenuItems();
+        if (Settings.WidgetEnabled && _widgetWindow == null)
+            ShowWidget();
+        else if (!Settings.WidgetEnabled && _widgetWindow != null)
+            HideWidget();
+    }
+
+    public void ShowCalendar()
+    {
+        var win = new CalendarWindow();
+        win.Show();
+    }
+
+    public void ShowQuranLog()
+    {
+        // Will be implemented in M6
+        System.Windows.MessageBox.Show("Quran Log coming soon!", "Quran Log");
     }
 
     public void ExitApp()
@@ -185,6 +204,16 @@ public partial class App : System.Windows.Application
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
 
+        _calendarItem = new System.Windows.Forms.ToolStripMenuItem("Calendar");
+        _calendarItem.Click += (_, _) => ShowCalendar();
+        menu.Items.Add(_calendarItem);
+
+        _quranLogItem = new System.Windows.Forms.ToolStripMenuItem("Quran Log");
+        _quranLogItem.Click += (_, _) => ShowQuranLog();
+        menu.Items.Add(_quranLogItem);
+
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+
         var settingsItem = new System.Windows.Forms.ToolStripMenuItem("Settings");
         settingsItem.Click += (_, _) => ShowSettings();
         menu.Items.Add(settingsItem);
@@ -196,6 +225,7 @@ public partial class App : System.Windows.Application
         _trayIcon.DoubleClick += (_, _) => ShowMainWindow();
 
         UpdateWidgetMenuItems();
+        UpdateFeatureMenuItems();
     }
 
     private void UpdateWidgetMenuItems()
@@ -203,6 +233,14 @@ public partial class App : System.Windows.Application
         if (_showWidgetItem == null) return;
         var visible = _widgetWindow != null && _widgetWindow.IsVisible;
         _showWidgetItem.Text = visible ? "Hide Widget" : "Show Widget";
+    }
+
+    private void UpdateFeatureMenuItems()
+    {
+        if (_calendarItem != null)
+            _calendarItem.Visible = Settings.ShowCalendar;
+        if (_quranLogItem != null)
+            _quranLogItem.Visible = Settings.ShowQuranLog;
     }
 
     private void SetWidgetMode(string mode)
