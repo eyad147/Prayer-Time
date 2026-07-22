@@ -13,11 +13,12 @@ public partial class App : System.Windows.Application
     public static LocationService LocationService { get; private set; } = null!;
     public static CacheService CacheService { get; } = new();
     public static AlarmService AlarmService { get; private set; } = null!;
+    public static App Instance { get; private set; } = null!;
 
     private System.Windows.Forms.NotifyIcon? _trayIcon;
     private System.Timers.Timer? _dailyPrefetchTimer;
     private MainWindow? _mainWindow;
-    private WidgetWindow? _widgetWindow;
+    internal WidgetWindow? _widgetWindow;
 
     private System.Windows.Forms.ToolStripMenuItem? _showWindowItem;
     private System.Windows.Forms.ToolStripMenuItem? _showWidgetItem;
@@ -30,6 +31,7 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Instance = this;
 
         Settings.Load();
         FetchService = new FetchService(HttpClient);
@@ -269,7 +271,7 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private void SetupAzkarTimer()
+    public void SetupAzkarTimer()
     {
         _azkarTimer?.Stop();
         _azkarTimer?.Dispose();

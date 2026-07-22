@@ -1,25 +1,26 @@
 ﻿<Window x:Class="PrayerApp.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:models="clr-namespace:PrayerApp.Models"
+        xmlns:views="clr-namespace:PrayerApp.Views"
         mc:Ignorable="d"
-        Title="Prayer Times" Height="520" Width="380"
-        MinHeight="480" MinWidth="340"
+        Title="Prayer Times" Height="620" Width="520"
+        MinHeight="520" MinWidth="460"
         Background="{DynamicResource WindowBg}"
         TextElement.Foreground="{DynamicResource TextPrimary}"
+        TextElement.FontSize="13"
         WindowStartupLocation="CenterScreen"
         StateChanged="OnStateChanged"
         Closing="OnClosing">
     <Window.Resources>
-        <DataTemplate x:Key="PrayerItemTemplate" DataType="models:PrayerItemViewModel">
+        <!-- Prayer row template -->
+        <DataTemplate x:Key="PrayerRowTemplate" DataType="models:PrayerItemViewModel">
             <Border Background="{DynamicResource CardBg}"
                     BorderBrush="{DynamicResource Border}"
                     BorderThickness="1"
-                    CornerRadius="8"
-                    Margin="0,3"
-                    Padding="14,10">
+                    CornerRadius="8" Margin="0,2" Padding="12,8">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Opacity" Value="{Binding Opacity}"/>
@@ -37,86 +38,478 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding Name}"
-                               FontSize="15"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding Time}"
-                               Grid.Column="1"
-                               FontSize="15"
-                               Foreground="{DynamicResource TextSecondary}"
-                               Margin="16,0,0,0"
-                               VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding Countdown}"
-                               Grid.Column="2"
-                               FontSize="13"
-                               Foreground="{DynamicResource Accent}"
-                               HorizontalAlignment="Right"
-                               VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Time}" Grid.Column="1" FontSize="14"
+                               Foreground="{DynamicResource TextSecondary}" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Countdown}" Grid.Column="2" FontSize="12"
+                               Foreground="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
         </DataTemplate>
+
+        <!-- Sidebar button style -->
+        <Style x:Key="NavButton" TargetType="Button">
+            <Setter Property="Width" Value="52"/>
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="Margin" Value="4,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                BorderThickness="0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource CardBg}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Section card style -->
+        <Style x:Key="SectionCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
     </Window.Resources>
 
-    <Grid Margin="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="60"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <!-- Location -->
-        <TextBlock x:Name="LocationText"
-                   FontSize="13"
-                   Foreground="{DynamicResource TextSecondary}"
-                   Text="Detecting location..."
-                   Margin="0,0,0,4"/>
-
-        <!-- Date -->
-        <TextBlock x:Name="DateText"
-                   FontSize="20"
-                   FontWeight="Bold"
-                   Grid.Row="1"
-                   Text="Loading..."/>
-
-        <!-- Hijri -->
-        <TextBlock x:Name="HijriText"
-                   FontSize="13"
-                   Foreground="{DynamicResource TextSecondary}"
-                   Grid.Row="2"
-                   Margin="0,2,0,12"/>
-
-        <!-- Next Prayer Banner -->
-        <Border x:Name="NextPrayerBanner"
-                Grid.Row="3"
-                Background="{DynamicResource Accent}"
-                CornerRadius="8"
-                Padding="14,10"
-                Margin="0,0,0,8"
-                VerticalAlignment="Top"
-                Visibility="Collapsed">
-            <TextBlock x:Name="NextPrayerText"
-                       FontSize="14"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextAccent}"
-                       TextAlignment="Center"/>
+        <!-- ===== Sidebar ===== -->
+        <Border Background="{DynamicResource CardBg}"
+                BorderBrush="{DynamicResource Border}"
+                BorderThickness="0,0,1,0">
+            <StackPanel VerticalAlignment="Center" Margin="0,8,0,8">
+                <Button x:Name="NavPrayer" Style="{StaticResource NavButton}" Click="OnNavClick" Tag="prayer"
+                        ToolTip="Prayer Times">
+                    <TextBlock Text="🕌" FontSize="22"/>
+                </Button>
+                <Button x:Name="NavCalendar" Style="{StaticResource NavButton}" Click="OnNavClick" Tag="calendar"
+                        ToolTip="Calendar">
+                    <TextBlock Text="📅" FontSize="22"/>
+                </Button>
+                <Button x:Name="NavQuran" Style="{StaticResource NavButton}" Click="OnNavClick" Tag="quran"
+                        ToolTip="Quran Log">
+                    <TextBlock Text="📖" FontSize="22"/>
+                </Button>
+                <Button x:Name="NavTasbih" Style="{StaticResource NavButton}" Click="OnNavClick" Tag="tasbih"
+                        ToolTip="Tasbih">
+                    <TextBlock Text="📿" FontSize="22"/>
+                </Button>
+                <Button x:Name="NavSettings" Style="{StaticResource NavButton}" Click="OnNavClick" Tag="settings"
+                        ToolTip="Settings">
+                    <TextBlock Text="⚙️" FontSize="20"/>
+                </Button>
+            </StackPanel>
         </Border>
 
-        <!-- Prayer List -->
-        <ItemsControl x:Name="PrayerList"
-                      Grid.Row="3"
-                      ItemTemplate="{StaticResource PrayerItemTemplate}"
-                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                      Focusable="False"/>
+        <!-- ===== Content Area ===== -->
+        <Grid Grid.Column="1" Margin="12">
 
-        <!-- Loading / Error -->
-        <TextBlock x:Name="StatusText"
-                   Grid.Row="4"
-                   FontSize="13"
-                   Foreground="{DynamicResource TextSecondary}"
-                   TextAlignment="Center"
-                   Margin="0,8,0,0"/>
+            <!-- ===== SECTION: PRAYER TIMES ===== -->
+            <ScrollViewer x:Name="PrayerSection" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock x:Name="LocationText" FontSize="12" Foreground="{DynamicResource TextSecondary}"
+                               Text="Detecting location..."/>
+                    <TextBlock x:Name="DateText" FontSize="18" FontWeight="Bold" Margin="0,2,0,0"
+                               Text="Loading..."/>
+                    <TextBlock x:Name="HijriText" FontSize="12" Foreground="{DynamicResource TextSecondary}"
+                               Margin="0,1,0,8"/>
+
+                    <Border Background="{DynamicResource Accent}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
+                            Visibility="Collapsed" x:Name="NextPrayerBanner">
+                        <TextBlock x:Name="NextPrayerText" FontSize="14" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextAccent}" TextAlignment="Center"/>
+                    </Border>
+
+                    <ItemsControl x:Name="PrayerList" ItemTemplate="{StaticResource PrayerRowTemplate}"
+                                  Focusable="False" ScrollViewer.VerticalScrollBarVisibility="Disabled"/>
+
+                    <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource TextSecondary}"
+                               TextAlignment="Center" Margin="0,8,0,0"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== SECTION: CALENDAR ===== -->
+            <Grid x:Name="CalendarSection" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock x:Name="CalGregorianText" FontSize="13" Foreground="{DynamicResource TextSecondary}"
+                           HorizontalAlignment="Center"/>
+
+                <Border Grid.Row="1" Style="{StaticResource SectionCard}" Margin="0,8,0,8">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock x:Name="CalHijriDate" FontSize="22" FontWeight="Bold"
+                                   Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="CalHijriMonthYear" FontSize="13"
+                                   Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Grid Grid.Row="2" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Content="◀" Width="32" Height="28" Cursor="Hand"
+                            Background="Transparent" Foreground="{DynamicResource Accent}" BorderThickness="0"
+                            Click="OnCalPrev"/>
+                    <TextBlock x:Name="CalMonthNav" Grid.Column="1" FontSize="15" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Content="▶" Grid.Column="2" Width="32" Height="28" Cursor="Hand"
+                            Background="Transparent" Foreground="{DynamicResource Accent}" BorderThickness="0"
+                            Click="OnCalNext"/>
+                </Grid>
+
+                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="CalEventsList" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SectionCard}" Padding="10,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{DynamicResource Accent}" CornerRadius="4"
+                                                Padding="8,2" MinWidth="36">
+                                            <TextBlock Text="{Binding Day}" FontSize="12" FontWeight="Bold"
+                                                       Foreground="{DynamicResource TextAccent}" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding DayName}" FontSize="11"
+                                                       Foreground="{DynamicResource TextSecondary}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- ===== SECTION: QURAN LOG ===== -->
+            <Grid x:Name="QuranSection" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource SectionCard}" Margin="0,0,3,0">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QToday" FontSize="24" FontWeight="Bold"
+                                       Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Today" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SectionCard}" Margin="3,0,3,0">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QWeek" FontSize="24" FontWeight="Bold"
+                                       Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Week" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SectionCard}" Margin="3,0,0,0">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QMonth" FontSize="24" FontWeight="Bold"
+                                       Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Month" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource SectionCard}" Margin="0,0,3,0">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QTotal" FontSize="24" FontWeight="Bold"
+                                       Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Total" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SectionCard}" Margin="3,0,3,0">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QJuz" FontSize="24" FontWeight="Bold"
+                                       Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Juz" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SectionCard}" Margin="3,0,0,0">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock x:Name="QStreak" FontSize="24" FontWeight="Bold"
+                                       Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Streak" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Grid.Row="2" Style="{StaticResource SectionCard}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Today's pages" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button Content="−" Grid.Column="1" Width="26" Height="26" FontSize="14" FontWeight="Bold"
+                                Click="OnQDec" Cursor="Hand" Margin="0,0,4,0"/>
+                        <TextBox x:Name="QPageInput" Grid.Column="2" Width="48" Height="26"
+                                 TextAlignment="Center" FontSize="13" FontWeight="Bold"
+                                 TextChanged="OnQTextChanged"/>
+                        <Button Content="+" Grid.Column="3" Width="26" Height="26" FontSize="14" FontWeight="Bold"
+                                Click="OnQInc" Cursor="Hand" Margin="4,0,0,0"/>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="3" Margin="0,4,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Recent Days" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="QHistory" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource SectionCard}" Padding="8,4">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding DateStr}" FontSize="12"/>
+                                            <TextBlock Text="{Binding Pages}" Grid.Column="1" FontSize="12"
+                                                       FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+
+            <!-- ===== SECTION: TASBIH ===== -->
+            <Grid x:Name="TasbihSection" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <ComboBox x:Name="TasbihCombo" FontSize="16" FontWeight="SemiBold"
+                          Height="32" HorizontalAlignment="Center" MinWidth="180"
+                          SelectionChanged="OnTasbihChanged"/>
+
+                <Border Grid.Row="1" Background="{DynamicResource CardBg}" CornerRadius="16"
+                        Margin="0,12" Cursor="Hand" MouseLeftButtonDown="OnTasbihTap">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock x:Name="TasbihCount" FontSize="72" FontWeight="Bold"
+                                   Foreground="{DynamicResource Accent}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="1" Text="Tap to count" FontSize="11"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="2" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Content="Reset" Height="30" Margin="0,0,4,0" Cursor="Hand" Click="OnTasbihReset"/>
+                    <Button Content="−33" Grid.Column="1" Height="30" Margin="4,0,0,0" Cursor="Hand" Click="OnTasbihSub"/>
+                </Grid>
+
+                <Border Grid.Row="3" Style="{StaticResource SectionCard}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Target: 33" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TasbihProgress" Grid.Column="1" FontSize="11"
+                                   Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ===== SECTION: SETTINGS ===== -->
+            <ScrollViewer x:Name="SettingsSection" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+
+                    <!-- General -->
+                    <Border Style="{StaticResource SectionCard}">
+                        <StackPanel>
+                            <TextBlock Text="General" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Accent}" Margin="0,0,0,6"/>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Theme" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="STheme" Width="110" Height="24" HorizontalAlignment="Right" SelectionChanged="OnSThemeChanged">
+                                    <ComboBoxItem Content="Dark"/><ComboBoxItem Content="Light"/><ComboBoxItem Content="Ramadan"/>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Run at startup" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="SStartup" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnSStartup" Unchecked="OnSStartup"/>
+                            </Grid>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Start minimized" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="SMinimized" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Location -->
+                    <Border Style="{StaticResource SectionCard}">
+                        <StackPanel>
+                            <TextBlock Text="Location" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Accent}" Margin="0,0,0,6"/>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Auto-detect" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="SAutoLoc" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Latitude" VerticalAlignment="Center"/>
+                                <TextBox x:Name="SLat" Grid.Column="1" Height="24" Margin="6,0,0,0"/>
+                            </Grid>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Longitude" VerticalAlignment="Center"/>
+                                <TextBox x:Name="SLon" Grid.Column="1" Height="24" Margin="6,0,0,0"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Alarms -->
+                    <Border Style="{StaticResource SectionCard}">
+                        <StackPanel>
+                            <TextBlock Text="Alarms" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Accent}" Margin="0,0,0,6"/>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Enable alarms" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="SAlarmEnable" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Sound" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <ComboBox x:Name="SSound" Width="80" Height="22" FontSize="11">
+                                        <ComboBoxItem Content="built-in"/><ComboBoxItem Content="system"/>
+                                    </ComboBox>
+                                    <Button Content="Test" Height="22" FontSize="11" Padding="6,0" Margin="4,0,0,0" Cursor="Hand" Click="OnSTestSound"/>
+                                </StackPanel>
+                            </Grid>
+                            <Separator Margin="0,6"/>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Prayer" FontWeight="SemiBold" FontSize="11"/>
+                                <TextBlock Text="On" Grid.Column="1" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Offset" Grid.Column="2" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Right"/>
+                            </Grid>
+<views:AlarmRow x:Name="SFajr" Prayer="Fajr"/>
+                        <views:AlarmRow x:Name="SDhuhr" Prayer="Dhuhr"/>
+                        <views:AlarmRow x:Name="SAsr" Prayer="Asr"/>
+                        <views:AlarmRow x:Name="SMaghrib" Prayer="Maghrib"/>
+                        <views:AlarmRow x:Name="SIsha" Prayer="Isha"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Widget -->
+                    <Border Style="{StaticResource SectionCard}">
+                        <StackPanel>
+                            <TextBlock Text="Widget" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Accent}" Margin="0,0,0,6"/>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Show widget" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="SWidget" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Opacity" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Slider x:Name="SOpacity" Width="80" Minimum="30" Maximum="100" TickFrequency="10"
+                                            IsSnapToTickEnabled="True" ValueChanged="OnSOpacityChanged"/>
+                                    <TextBlock x:Name="SOpacityLabel" Text="90%" FontSize="11"
+                                               VerticalAlignment="Center" Margin="4,0,0,0" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Azkar -->
+                    <Border Style="{StaticResource SectionCard}">
+                        <StackPanel>
+                            <TextBlock Text="Azkar" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Accent}" Margin="0,0,0,6"/>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Show reminders" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="SAzkar" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Interval" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="SAzkarInterval" Width="80" Height="22" FontSize="11" HorizontalAlignment="Right">
+                                    <ComboBoxItem Content="15 min"/><ComboBoxItem Content="30 min" IsSelected="True"/>
+                                    <ComboBoxItem Content="45 min"/><ComboBoxItem Content="60 min"/>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Dismiss after" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="SAzkarDismiss" Width="80" Height="22" FontSize="11" HorizontalAlignment="Right">
+                                    <ComboBoxItem Content="5 sec"/><ComboBoxItem Content="10 sec"/>
+                                    <ComboBoxItem Content="15 sec" IsSelected="True"/><ComboBoxItem Content="30 sec"/>
+                                </ComboBox>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Other -->
+                    <Border Style="{StaticResource SectionCard}">
+                        <StackPanel>
+                            <TextBlock Text="Other" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Accent}" Margin="0,0,0,6"/>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Show calendar" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="SCalendar" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Show Quran log" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="SQuranLog" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Content="Save Settings" Height="34" Margin="0,4,0,12"
+                            Background="{DynamicResource Accent}" Foreground="{DynamicResource TextAccent}"
+                            Cursor="Hand" Click="OnSSave"/>
+
+                </StackPanel>
+            </ScrollViewer>
+
+        </Grid>
     </Grid>
 </Window>
