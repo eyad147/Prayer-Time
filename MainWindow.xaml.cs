@@ -341,7 +341,7 @@ public partial class MainWindow : Window
     }
 
     private void OnSStartup(object sender, RoutedEventArgs e) { App.Settings.RunAtStartup = SStartup.IsChecked == true; App.Settings.ApplyStartupRegistry(); }
-    private void OnSOpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e) { SOpacityLabel.Text = $"{(int)e.NewValue}%"; }
+    private void OnSOpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e) { if (SOpacityLabel != null) SOpacityLabel.Text = $"{(int)e.NewValue}%"; }
     private void OnSTestSound(object sender, RoutedEventArgs e) { App.Settings.AlarmSound = ((ComboBoxItem)SSound.SelectedItem).Content.ToString() ?? "built-in"; App.AlarmService.TestSound(); }
     private void OnSSave(object sender, RoutedEventArgs e) { SaveSettings(); }
 
