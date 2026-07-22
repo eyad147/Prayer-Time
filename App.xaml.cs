@@ -241,7 +241,7 @@ public partial class App : System.Windows.Application
         menu.Items.Add("Exit", null, (_, _) => ExitApp());
 
         _trayIcon.ContextMenuStrip = menu;
-        _trayIcon.DoubleClick += (_, _) => ShowMainWindow();
+        _trayIcon.MouseClick += (_, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) ShowMainWindow(); };
 
         UpdateWidgetMenuItems();
         UpdateFeatureMenuItems();
