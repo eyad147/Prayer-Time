@@ -32,18 +32,21 @@
 
 ## M4: Settings & Persistence
 - [x] JSON settings at `%LOCALAPPDATA%\PrayerApp\settings.json`
-- [x] SettingsWindow with all toggles and sliders
+- [x] Consolidated settings panel in MainWindow (sidebar tab)
 - [x] Theme switching (Dark / Light / Ramadan)
 - [x] Widget toggle in settings
 - [x] Azkar toggle and interval/dismiss controls
 - [x] Calendar and Quran log toggles
 - [x] Startup registration via Windows Registry
 - [x] Tasbih counter persistence
+- [x] Per-prayer alarm offsets with AlarmRow UserControl
+- [x] Adhan test button in settings
 
 ## M5: Islamic Calendar
 - [x] `IslamicCalendarHelper` with 12 months + events data
 - [x] Event calculation (30-day months assumption)
-- [x] CalendarWindow popup window
+- [x] Consolidated calendar panel in MainWindow (sidebar tab)
+- [x] Calendar navigation (prev/next month)
 - [x] Tray menu entry (guarded by `ShowCalendar` setting)
 
 ## M6: Quran Reading Log
@@ -53,7 +56,7 @@
 - [x] Monthly total
 - [x] All-time total and juz calculation (20 pages = 1 juz)
 - [x] Streak tracking
-- [x] QuranReadingLogWindow popup
+- [x] Consolidated Quran panel in MainWindow (sidebar tab)
 - [x] Tray menu entry (guarded by `ShowQuranLog` setting)
 
 ## M7: Azkar Reminders
@@ -65,14 +68,24 @@
 - [x] Timer in `App.xaml.cs`
 
 ## M8: Themes
-- [] Light.xaml resource dictionary
-- [] Dark.xaml resource dictionary
-- [] Ramadan.xaml special theme
-- [] Runtime theme swap via `App.ApplyTheme()`
+- [x] Light.xaml resource dictionary
+- [x] Dark.xaml resource dictionary
+- [x] Ramadan.xaml special theme
+- [x] Runtime theme swap via `App.ApplyTheme()`
 
 ## M9: Tasbih Counter
-- [x] TasbihWindow with counter
-- [x] Persistence per tasbih name
+- [x] Consolidated tasbih panel in MainWindow (sidebar tab) with tap/sub/reset
+- [x] Persistence per tasbih name (TasbihTracker)
+
+## M10: Single-Window Consolidation
+- [x] Rewrite MainWindow.xaml with sidebar navigation (5 tabs)
+- [x] Rewrite MainWindow.xaml.cs with handlers for all sections
+- [x] Create AlarmRow UserControl for per-prayer alarm settings rows
+- [x] Add NavigateTo() method for programmatic tab switching
+- [x] Update tray menu to navigate MainWindow tabs instead of opening separate windows
+- [x] Delete orphaned standalone window files (CalendarWindow, QuranLogWindow, TasbihWindow, SettingsWindow, PrayerAlarmRow)
+- [x] Fix NullReferenceException on startup (OnSOpacityChanged null guard)
+- [x] Single left-click tray icon opens MainWindow directly
 
 ---
 
