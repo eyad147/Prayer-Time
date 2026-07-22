@@ -26,6 +26,15 @@ public partial class MainWindow : Window
     private readonly TasbihTracker _tTracker = new();
     private string _tasbihName = "";
 
+    public void NavigateTo(string section)
+    {
+        PrayerSection.Visibility = section == "prayer" ? Visibility.Visible : Visibility.Collapsed;
+        CalendarSection.Visibility = section == "calendar" ? Visibility.Visible : Visibility.Collapsed;
+        QuranSection.Visibility = section == "quran" ? Visibility.Visible : Visibility.Collapsed;
+        TasbihSection.Visibility = section == "tasbih" ? Visibility.Visible : Visibility.Collapsed;
+        SettingsSection.Visibility = section == "settings" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     public MainWindow()
     {
         InitializeComponent();

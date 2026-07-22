@@ -148,32 +148,28 @@ public partial class App : System.Windows.Application
 
     public void ShowSettings()
     {
-        var win = new SettingsWindow();
-        win.ShowDialog();
+        ShowMainWindow();
+        _mainWindow?.NavigateTo("settings");
         UpdateFeatureMenuItems();
-        if (Settings.WidgetEnabled && _widgetWindow == null)
-            ShowWidget();
-        else if (!Settings.WidgetEnabled && _widgetWindow != null)
-            HideWidget();
         SetupAzkarTimer();
     }
 
     public void ShowCalendar()
     {
-        var win = new CalendarWindow();
-        win.Show();
+        ShowMainWindow();
+        _mainWindow?.NavigateTo("calendar");
     }
 
     public void ShowQuranLog()
     {
-        var win = new QuranLogWindow();
-        win.Show();
+        ShowMainWindow();
+        _mainWindow?.NavigateTo("quran");
     }
 
     public void ShowTasbih()
     {
-        var win = new TasbihWindow();
-        win.Show();
+        ShowMainWindow();
+        _mainWindow?.NavigateTo("tasbih");
     }
 
     public void ExitApp()
