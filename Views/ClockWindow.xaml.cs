@@ -190,16 +190,20 @@ public partial class ClockWindow : Window
 
     private void ApplyDockState()
     {
-        if (_dockedToDesktop)
+        try
         {
-            DesktopLayerService.DockToDesktop(this);
-            Topmost = false; // Not needed when docked
+            if (_dockedToDesktop)
+            {
+                DesktopLayerService.DockToDesktop(this);
+                Topmost = false; // Not needed when docked
+            }
+            else
+            {
+                DesktopLayerService.UndockFromDesktop(this);
+                Topmost = _alwaysOnTop;
+            }
         }
-        else
-        {
-            DesktopLayerService.UndockFromDesktop(this);
-            Topmost = _alwaysOnTop;
-        }
+        catch { }
     }
 
     private void UpdateClock()
@@ -325,113 +329,121 @@ public partial class ClockWindow : Window
 
     private void OnDragMove(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (_locked) return;
-        if (_dockedToDesktop && _clickThrough) return; // Can't drag in click-through mode
-        DragMove();
+        try
+        {
+            if (_locked) return;
+            if (_dockedToDesktop && _clickThrough) return; // Can't drag in click-through mode
+            DragMove();
+        }
+        catch { }
     }
 
     private void OnDragRelease(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        SavePosition();
+        try { SavePosition(); } catch { }
     }
 
     private void OnRightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        var menu = new System.Windows.Controls.ContextMenu();
-        menu.PlacementTarget = RootBorder;
-
-        // Style selector
-        var styleItem = new System.Windows.Controls.MenuItem { Header = "Clock Style" };
-        AddStyleItem(styleItem, "Digital", ClockStyle.Digital);
-        AddStyleItem(styleItem, "Analog", ClockStyle.Analog);
-        AddStyleItem(styleItem, "Minimal", ClockStyle.Minimal);
-        menu.Items.Add(styleItem);
-
-        menu.Items.Add(new System.Windows.Controls.Separator());
-
-        // Opacity
-        var opacityItem = new System.Windows.Controls.MenuItem { Header = "Opacity" };
-        AddOpacityItem(opacityItem, "50%", 0.5);
-        AddOpacityItem(opacityItem, "60%", 0.6);
-        AddOpacityItem(opacityItem, "70%", 0.7);
-        AddOpacityItem(opacityItem, "80%", 0.8);
-        AddOpacityItem(opacityItem, "90%", 0.9);
-        AddOpacityItem(opacityItem, "100%", 1.0);
-        menu.Items.Add(opacityItem);
-
-        menu.Items.Add(new System.Windows.Controls.Separator());
-
-        // Dock to desktop (Rainmeter mode)
-        var dockItem = new System.Windows.Controls.MenuItem
+        try
         {
-            Header = "Dock to Desktop (Rainmeter mode)",
-            IsCheckable = true,
-            IsChecked = _dockedToDesktop,
-            ToolTip = "Places clock on desktop layer — behind all windows, above wallpaper"
-        };
-        dockItem.Click += (_, _) => DockedToDesktop = !_dockedToDesktop;
-        menu.Items.Add(dockItem);
+            var menu = new System.Windows.Controls.ContextMenu();
+            menu.PlacementTarget = RootBorder;
 
-        // Click-through
-        var clickItem = new System.Windows.Controls.MenuItem
-        {
-            Header = "Click-through (mouse passes through)",
-            IsCheckable = true,
-            IsChecked = _clickThrough,
-            IsEnabled = _dockedToDesktop,
-            ToolTip = "Only works when docked to desktop"
-        };
-        clickItem.Click += (_, _) => ClickThrough = !_clickThrough;
-        menu.Items.Add(clickItem);
+            // Style selector
+            var styleItem = new System.Windows.Controls.MenuItem { Header = "Clock Style" };
+            AddStyleItem(styleItem, "Digital", ClockStyle.Digital);
+            AddStyleItem(styleItem, "Analog", ClockStyle.Analog);
+            AddStyleItem(styleItem, "Minimal", ClockStyle.Minimal);
+            menu.Items.Add(styleItem);
 
-        menu.Items.Add(new System.Windows.Controls.Separator());
+            menu.Items.Add(new System.Windows.Controls.Separator());
 
-        // Lock position
-        var lockItem = new System.Windows.Controls.MenuItem
-        {
-            Header = "Lock Position",
-            IsCheckable = true,
-            IsChecked = _locked
-        };
-        lockItem.Click += (_, _) =>
-        {
-            _locked = !_locked;
-            App.Settings.ClockLocked = _locked;
-            App.Settings.Save();
-        };
-        menu.Items.Add(lockItem);
+            // Opacity
+            var opacityItem = new System.Windows.Controls.MenuItem { Header = "Opacity" };
+            AddOpacityItem(opacityItem, "50%", 0.5);
+            AddOpacityItem(opacityItem, "60%", 0.6);
+            AddOpacityItem(opacityItem, "70%", 0.7);
+            AddOpacityItem(opacityItem, "80%", 0.8);
+            AddOpacityItem(opacityItem, "90%", 0.9);
+            AddOpacityItem(opacityItem, "100%", 1.0);
+            menu.Items.Add(opacityItem);
 
-        // Always on top
-        var topItem = new System.Windows.Controls.MenuItem
-        {
-            Header = "Always on Top",
-            IsCheckable = true,
-            IsChecked = _alwaysOnTop,
-            IsEnabled = !_dockedToDesktop
-        };
-        topItem.Click += (_, _) =>
-        {
-            _alwaysOnTop = !_alwaysOnTop;
-            Topmost = _alwaysOnTop;
-            App.Settings.ClockAlwaysOnTop = _alwaysOnTop;
-            App.Settings.Save();
-        };
-        menu.Items.Add(topItem);
+            menu.Items.Add(new System.Windows.Controls.Separator());
 
-        menu.Items.Add(new System.Windows.Controls.Separator());
+            // Dock to desktop (Rainmeter mode)
+            var dockItem = new System.Windows.Controls.MenuItem
+            {
+                Header = "Dock to Desktop (Rainmeter mode)",
+                IsCheckable = true,
+                IsChecked = _dockedToDesktop,
+                ToolTip = "Places clock on desktop layer — behind all windows, above wallpaper"
+            };
+            dockItem.Click += (_, _) => DockedToDesktop = !_dockedToDesktop;
+            menu.Items.Add(dockItem);
 
-        // Switch to Prayer Widget
-        var switchItem = new System.Windows.Controls.MenuItem { Header = "Switch to Prayer Times Widget" };
-        switchItem.Click += (_, _) => SwitchToPrayerWidget();
-        menu.Items.Add(switchItem);
+            // Click-through
+            var clickItem = new System.Windows.Controls.MenuItem
+            {
+                Header = "Click-through (mouse passes through)",
+                IsCheckable = true,
+                IsChecked = _clickThrough,
+                IsEnabled = _dockedToDesktop,
+                ToolTip = "Only works when docked to desktop"
+            };
+            clickItem.Click += (_, _) => ClickThrough = !_clickThrough;
+            menu.Items.Add(clickItem);
 
-        menu.Items.Add(new System.Windows.Controls.Separator());
+            menu.Items.Add(new System.Windows.Controls.Separator());
 
-        var closeItem = new System.Windows.Controls.MenuItem { Header = "Close Clock" };
-        closeItem.Click += (_, _) => Hide();
-        menu.Items.Add(closeItem);
+            // Lock position
+            var lockItem = new System.Windows.Controls.MenuItem
+            {
+                Header = "Lock Position",
+                IsCheckable = true,
+                IsChecked = _locked
+            };
+            lockItem.Click += (_, _) =>
+            {
+                _locked = !_locked;
+                App.Settings.ClockLocked = _locked;
+                App.Settings.Save();
+            };
+            menu.Items.Add(lockItem);
 
-        menu.IsOpen = true;
+            // Always on top
+            var topItem = new System.Windows.Controls.MenuItem
+            {
+                Header = "Always on Top",
+                IsCheckable = true,
+                IsChecked = _alwaysOnTop,
+                IsEnabled = !_dockedToDesktop
+            };
+            topItem.Click += (_, _) =>
+            {
+                _alwaysOnTop = !_alwaysOnTop;
+                Topmost = _alwaysOnTop;
+                App.Settings.ClockAlwaysOnTop = _alwaysOnTop;
+                App.Settings.Save();
+            };
+            menu.Items.Add(topItem);
+
+            menu.Items.Add(new System.Windows.Controls.Separator());
+
+            // Switch to Prayer Widget
+            var switchItem = new System.Windows.Controls.MenuItem { Header = "Switch to Prayer Times Widget" };
+            switchItem.Click += (_, _) => SwitchToPrayerWidget();
+            menu.Items.Add(switchItem);
+
+            menu.Items.Add(new System.Windows.Controls.Separator());
+
+            var closeItem = new System.Windows.Controls.MenuItem { Header = "Close Clock" };
+            closeItem.Click += (_, _) => Hide();
+            menu.Items.Add(closeItem);
+
+            menu.IsOpen = true;
+        }
+        catch { }
     }
 
     private void AddStyleItem(System.Windows.Controls.MenuItem parent, string header, ClockStyle style)

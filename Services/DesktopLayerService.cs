@@ -133,13 +133,17 @@ public static class DesktopLayerService
 
             var exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
             if (enabled)
+            {
+                // Add click-through and layered flags
                 SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_TRANSPARENT | WS_EX_LAYERED);
-            else
-                SetWindowLong(hwnd, GWL_EXSTYLE, exStyle & ~WS_EX_TRANSPARENT);
-
-            // Ensure layered for transparency to work
-            if (enabled)
                 SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+            }
+            else
+            {
+                // Remove click-through, keep layered for transparency
+                SetWindowLong(hwnd, GWL_EXSTYLE, exStyle & ~WS_EX_TRANSPARENT | WS_EX_LAYERED);
+                SetLayeredWindowAttributes(hwnd, 0, (byte)(255 * window.Opacity), LWA_ALPHA);
+            }
         }
         catch { }
     }
