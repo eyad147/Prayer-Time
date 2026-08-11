@@ -64,6 +64,28 @@ public static class IslamicCalendarHelper
         index = 1;
         return false;
     }
+
+    public static string GetHijriDate(DateTime gregorianDate, string? hijriYear = null)
+    {
+        // Simple approximation: use a known epoch (19 Jul 622 CE = 1 Muharram 1 AH)
+        // For better accuracy, this would use a proper conversion library
+        // This is a simplified calculation
+        var epoch = new DateTime(622, 7, 19);
+        var daysDiff = (gregorianDate - epoch).TotalDays;
+        var hijriDays = daysDiff * 30 / 30; // approximate (lunar year ~354 days)
+        
+        var year = 1 + (int)(hijriDays / 354.37);
+        var dayOfYear = (int)(hijriDays % 354.37);
+        
+        var month = 1 + dayOfYear / 30;
+        var day = 1 + dayOfYear % 30;
+        
+        month = Math.Clamp(month, 1, 12);
+        day = Math.Clamp(day, 1, 30);
+        
+        var yearStr = hijriYear ?? year.ToString();
+        return $"{day} {GetMonthName(month)} {yearStr} AH";
+    }
 }
 
 public record IslamicEvent(int Month, int Day, string Name);

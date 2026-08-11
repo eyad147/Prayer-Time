@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using PrayerApp.Models;
 using PrayerApp.Services;
@@ -14,18 +15,18 @@ public enum ClockStyle { Digital, Analog, Minimal }
 public partial class ClockWindow : Window
 {
     private readonly DispatcherTimer _timer = new();
-    private ClockStyle _style = ClockStyle.Digital;
+    private ClockStyle _clockStyle = ClockStyle.Digital;
     private bool _locked;
     private bool _alwaysOnTop = true;
     private bool _dockedToDesktop;
     private bool _clickThrough;
 
-    public ClockStyle Style
+    public ClockStyle ClockStyle
     {
-        get => _style;
+        get => _clockStyle;
         set
         {
-            _style = value;
+            _clockStyle = value;
             ApplyStyle();
             App.Settings.ClockStyle = value.ToString();
             App.Settings.Save();
@@ -61,7 +62,7 @@ public partial class ClockWindow : Window
         InitializeComponent();
 
         // Load settings
-        _style = Enum.TryParse<ClockStyle>(App.Settings.ClockStyle, out var s) ? s : ClockStyle.Digital;
+        _clockStyle = Enum.TryParse<ClockStyle>(App.Settings.ClockStyle, out var s) ? s : ClockStyle.Digital;
         _locked = App.Settings.ClockLocked;
         _alwaysOnTop = App.Settings.ClockAlwaysOnTop;
         _dockedToDesktop = App.Settings.ClockDesktopDocked;
@@ -115,7 +116,7 @@ public partial class ClockWindow : Window
         AnalogClock.Visibility = Visibility.Collapsed;
         MinimalClock.Visibility = Visibility.Collapsed;
 
-        switch (_style)
+        switch (_clockStyle)
         {
             case ClockStyle.Digital:
                 DigitalClock.Visibility = Visibility.Visible;
@@ -136,7 +137,7 @@ public partial class ClockWindow : Window
     private void BuildAnalogFace()
     {
         HourMarkersCanvas.Children.Clear();
-        var center = new Point(120, 120);
+        var center = new System.Windows.Point(120, 120);
         var radius = 110;
 
         for (int i = 0; i < 60; i++)
@@ -155,7 +156,7 @@ public partial class ClockWindow : Window
             {
                 X1 = x1, Y1 = y1,
                 X2 = x2, Y2 = y2,
-                Stroke = isHour ? (Brush)FindResource("TextPrimary") : (Brush)FindResource("TextMuted"),
+                Stroke = isHour ? (System.Windows.Media.Brush)FindResource("TextPrimary") : (System.Windows.Media.Brush)FindResource("TextMuted"),
                 StrokeThickness = isHour ? 3 : 1.5,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round
@@ -176,7 +177,7 @@ public partial class ClockWindow : Window
                     Text = hour.ToString(),
                     FontSize = 14,
                     FontWeight = FontWeights.Medium,
-                    Foreground = (Brush)FindResource("TextPrimary"),
+                    Foreground = (System.Windows.Media.Brush)FindResource("TextPrimary"),
                     Width = 30,
                     TextAlignment = TextAlignment.Center
                 };
@@ -207,7 +208,7 @@ public partial class ClockWindow : Window
         var use24h = App.Settings.Use24HourFormat;
 
         // Digital style
-        if (_style == ClockStyle.Digital)
+        if (_clockStyle == ClockStyle.Digital)
         {
             TimeHours.Text = now.ToString(use24h ? "HH" : "hh");
             TimeMinutes.Text = now.ToString("mm");
@@ -217,7 +218,7 @@ public partial class ClockWindow : Window
         }
 
         // Minimal style
-        if (_style == ClockStyle.Minimal)
+        if (_clockStyle == ClockStyle.Minimal)
         {
             MinimalTime.Text = now.ToString(use24h ? "HH:mm" : "hh:mm");
             MinimalSeconds.Text = now.ToString(":ss");
@@ -225,7 +226,7 @@ public partial class ClockWindow : Window
         }
 
         // Analog style - rotate hands
-        if (_style == ClockStyle.Analog)
+        if (_clockStyle == ClockStyle.Analog)
         {
             var hourAngle = (now.Hour % 12 + now.Minute / 60.0) * 30; // 30 deg per hour
             var minuteAngle = now.Minute * 6; // 6 deg per minute
@@ -243,10 +244,9 @@ public partial class ClockWindow : Window
         DateText.Text = dateStr;
         AnalogDateText.Text = dateStr;
 
-        // Hijri date
-        var hijri = IslamicCalendarHelper.GetHijriDate(now);
-        HijriText.Text = hijri;
-        AnalogHijriText.Text = hijri;
+        // Hijri date - will be updated in UpdateNextPrayer with timings
+        HijriText.Text = "Loading...";
+        AnalogHijriText.Text = "Loading...";
 
         // Next prayer
         UpdateNextPrayer();
@@ -285,12 +285,12 @@ public partial class ClockWindow : Window
 
                 var text = $"{nextPrayer.Name} in {remaining.Hours:D2}:{remaining.Minutes:D2}:{remaining.Seconds:D2}";
 
-                if (_style == ClockStyle.Digital)
+                if (_clockStyle == ClockStyle.Digital)
                 {
                     NextPrayerText.Text = text;
                     NextPrayerPanel.Visibility = Visibility.Visible;
                 }
-                else if (_style == ClockStyle.Analog)
+                else if (_clockStyle == ClockStyle.Analog)
                 {
                     AnalogNextPrayerText.Text = text;
                     AnalogNextPrayerPanel.Visibility = Visibility.Visible;
@@ -307,11 +307,16 @@ public partial class ClockWindow : Window
                 if (nextEvent != null)
                 {
                     var eventText = $"📅 {nextEvent.e.Name}: {nextEvent.Date.Day} {IslamicCalendarHelper.GetMonthName(nextEvent.e.Month)}";
-                    if (_style == ClockStyle.Digital)
+                    if (_clockStyle == ClockStyle.Digital)
                     {
                         EventText.Text = eventText;
                         EventText.Visibility = Visibility.Visible;
                     }
+
+                    // Update Hijri date with timings info
+                    var hijri = IslamicCalendarHelper.GetHijriDate(DateTime.Now, timings.HijriYear);
+                    HijriText.Text = hijri;
+                    AnalogHijriText.Text = hijri;
                 }
             }
         }
@@ -433,8 +438,8 @@ public partial class ClockWindow : Window
     {
         var item = new System.Windows.Controls.MenuItem { Header = header };
         item.IsCheckable = true;
-        item.IsChecked = _style == style;
-        item.Click += (_, _) => Style = style;
+        item.IsChecked = _clockStyle == style;
+        item.Click += (_, _) => ClockStyle = style;
         parent.Items.Add(item);
     }
 

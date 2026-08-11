@@ -542,7 +542,7 @@ public partial class App : System.Windows.Application
         if (_clockWindow != null)
         {
             if (Enum.TryParse<ClockStyle>(style, out var cs))
-                _clockWindow.Style = cs;
+                _clockWindow.ClockStyle = cs;
         }
         else
         {
