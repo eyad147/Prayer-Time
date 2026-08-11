@@ -54,8 +54,8 @@ public class SettingsService
     public double ClockX { get; set; } = -1;
     public double ClockY { get; set; } = -1;
     public bool ClockLocked { get; set; }
-    public bool ClockAlwaysOnTop { get; set; } = true;
-    public bool ClockDesktopDocked { get; set; }
+    public bool ClockAlwaysOnTop { get; set; }
+    public bool ClockDesktopDocked { get; set; } = true;
     public bool ClockClickThrough { get; set; }
 
     // UI
