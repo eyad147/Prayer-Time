@@ -15,14 +15,20 @@ public class LocationService
 
     public async Task<LocationInfo?> DetectLocationAsync()
     {
-        try
+        var urls = new[] { "https://ip-api.com/json/", "http://ip-api.com/json/" };
+        foreach (var url in urls)
         {
-            var result = await _http.GetFromJsonAsync<LocationInfo>("http://ip-api.com/json/");
-            return result?.Status == "success" ? result : null;
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                var result = await _http.GetFromJsonAsync<LocationInfo>(url, cts.Token);
+                if (result?.Status == "success") return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(ex, $"Location detection failed via {url}");
+            }
         }
-        catch
-        {
-            return null;
-        }
+        return null;
     }
 }

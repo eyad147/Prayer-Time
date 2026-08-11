@@ -5,7 +5,10 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <!-- Theme palette (swapped at runtime) -->
                 <ResourceDictionary Source="Themes/Dark.xaml"/>
+                <!-- Shared WinUI 3 control styles (always loaded) -->
+                <ResourceDictionary Source="Themes/Styles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

@@ -1,16 +1,28 @@
 <UserControl x:Class="PrayerApp.Views.AlarmRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Height="26">
+             Height="28"
+             FontFamily="Segoe UI Variable Display, Segoe UI">
+    <UserControl.Resources>
+        <Style x:Key="AlarmCheckBox" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+        </Style>
+        <Style x:Key="AlarmComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="MinHeight" Value="22"/>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="40"/>
             <ColumnDefinition Width="60"/>
         </Grid.ColumnDefinitions>
-        <TextBlock x:Name="NameText" FontSize="12" VerticalAlignment="Center"/>
-        <CheckBox x:Name="EnabledCheck" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        <ComboBox x:Name="OffsetCombo" Grid.Column="2" Width="54" Height="20" FontSize="10" HorizontalAlignment="Right">
+        <TextBlock x:Name="NameText" FontSize="12" VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextPrimary}"/>
+        <CheckBox x:Name="EnabledCheck" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Style="{StaticResource AlarmCheckBox}"/>
+        <ComboBox x:Name="OffsetCombo" Grid.Column="2" Width="54" Height="20" FontSize="10" HorizontalAlignment="Right"
+                  Style="{StaticResource AlarmComboBox}">
             <ComboBoxItem Content="0"/><ComboBoxItem Content="5"/><ComboBoxItem Content="10"/>
             <ComboBoxItem Content="15"/><ComboBoxItem Content="20"/><ComboBoxItem Content="30"/>
         </ComboBox>

@@ -50,7 +50,7 @@ public static class IslamicCalendarHelper
         return (1446, 1, 1);
     }
 
-    private static bool TryGetMonthIndex(string name, out int index)
+    public static bool TryGetMonthIndex(string name, out int index)
     {
         for (int i = 0; i < MonthNames.Length; i++)
         {

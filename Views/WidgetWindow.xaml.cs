@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using PrayerApp.Models;
+using PrayerApp.Services;
 
 namespace PrayerApp.Views;
 
@@ -14,6 +16,8 @@ public partial class WidgetWindow : Window
     private PrayerTimings? _currentTimings;
     private DispatcherTimer? _countdownTimer;
     private WidgetMode _mode = WidgetMode.Compact;
+    private bool _locked;
+    private bool _alwaysOnTop = true;
 
     public WidgetMode Mode
     {
@@ -34,11 +38,15 @@ public partial class WidgetWindow : Window
         LoadPosition();
         Mode = Enum.TryParse<WidgetMode>(App.Settings.WidgetMode, out var m) ? m : WidgetMode.Compact;
         Opacity = App.Settings.WidgetOpacity;
+        _locked = App.Settings.WidgetLocked;
+        _alwaysOnTop = App.Settings.WidgetAlwaysOnTop;
+        Topmost = _alwaysOnTop;
         LoadPrayerTimes();
     }
 
     private void LoadPosition()
     {
+        var wa = SystemParameters.WorkArea;
         if (App.Settings.WidgetX >= 0 && App.Settings.WidgetY >= 0)
         {
             Left = App.Settings.WidgetX;
@@ -46,9 +54,13 @@ public partial class WidgetWindow : Window
         }
         else
         {
-            Left = SystemParameters.WorkArea.Right - Width - 20;
-            Top = SystemParameters.WorkArea.Bottom - Height - 60;
+            Left = wa.Right - Width - 20;
+            Top = wa.Bottom - Height - 60;
         }
+
+        // Clamp so the widget can never be lost off-screen after monitor changes
+        Left = Math.Clamp(Left, wa.Left, Math.Max(wa.Left, wa.Right - Width));
+        Top = Math.Clamp(Top, wa.Top, Math.Max(wa.Top, wa.Bottom - Height));
     }
 
     private void SavePosition()
@@ -90,6 +102,14 @@ public partial class WidgetWindow : Window
                 }
             }
 
+            if (timings == null)
+            {
+                // Offline fallback: reuse the newest cached day
+                var fallback = App.CacheService.LoadLatestAvailable(today);
+                if (fallback != null)
+                    timings = App.FetchService.ParseTimings(fallback);
+            }
+
             if (timings != null)
             {
                 _currentTimings = timings;
@@ -97,9 +117,9 @@ public partial class WidgetWindow : Window
                 StartCountdownTimer();
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Widget silently fails
+            Logger.Log(ex, "Widget failed to load prayer times");
         }
     }
 
@@ -108,14 +128,26 @@ public partial class WidgetWindow : Window
         DateText.Text = timings.Date.ToString("ddd, d MMM yyyy");
         HijriText.Text = timings.HijriDate;
 
+        // Show next event
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var nextEvent = IslamicCalendarHelper.Events
+            .Select(e => new { e, Date = new DateOnly(
+                int.TryParse(timings.HijriYear, out var hy) ? hy : 1446,
+                e.Month, e.Day) })
+            .FirstOrDefault(e => e.Date >= today);
+        WidgetEventText.Text = nextEvent != null
+            ? $"{nextEvent.e.Name}: {nextEvent.Date.Day} {IslamicCalendarHelper.GetMonthName(nextEvent.e.Month)}"
+            : "";
+
         _prayerItems.Clear();
+        var use24h = App.Settings.Use24HourFormat;
         var prayerNames = new[] { "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha" };
 
         foreach (var name in prayerNames)
         {
             if (timings.Timings.TryGetValue(name, out var ts))
             {
-                var timeStr = ts.ToString(@"hh\:mm");
+                var timeStr = FetchService.FormatTime(ts, use24h);
                 _prayerItems.Add(new PrayerItemViewModel(name, timeStr, ts));
             }
         }
@@ -152,7 +184,7 @@ public partial class WidgetWindow : Window
         if (remaining.TotalHours >= 1)
             nextPrayer.Countdown = $"{remaining.Hours:D2}:{remaining.Minutes:D2}:{remaining.Seconds:D2}";
         else
-            nextPrayer.Countdown = $"{remaining.Minutes:D2}:{remaining.Seconds:D2}";
+            nextPrayer.Countdown = $"00:{remaining.Minutes:D2}:{remaining.Seconds:D2}";
 
         // Check for Ramadan mode (Suhoor/Iftar)
         if (_currentTimings != null && App.Settings.Theme == "Ramadan")
@@ -215,7 +247,13 @@ public partial class WidgetWindow : Window
 
     private void OnDragMove(object sender, MouseButtonEventArgs e)
     {
+        if (_locked) return;
         DragMove();
+    }
+
+    // Save once per drag (release) instead of ~60 writes/sec during DragMove
+    private void OnDragRelease(object sender, MouseButtonEventArgs e)
+    {
         SavePosition();
     }
 
@@ -238,6 +276,37 @@ public partial class WidgetWindow : Window
         AddOpacityItem(opacityItem, "90%", 0.9);
         AddOpacityItem(opacityItem, "100%", 1.0);
         menu.Items.Add(opacityItem);
+
+        menu.Items.Add(new System.Windows.Controls.Separator());
+
+        var lockItem = new System.Windows.Controls.MenuItem
+        {
+            Header = "Lock Position",
+            IsCheckable = true,
+            IsChecked = _locked
+        };
+        lockItem.Click += (_, _) =>
+        {
+            _locked = !_locked;
+            App.Settings.WidgetLocked = _locked;
+            App.Settings.Save();
+        };
+        menu.Items.Add(lockItem);
+
+        var topItem = new System.Windows.Controls.MenuItem
+        {
+            Header = "Always on Top",
+            IsCheckable = true,
+            IsChecked = _alwaysOnTop
+        };
+        topItem.Click += (_, _) =>
+        {
+            _alwaysOnTop = !_alwaysOnTop;
+            Topmost = _alwaysOnTop;
+            App.Settings.WidgetAlwaysOnTop = _alwaysOnTop;
+            App.Settings.Save();
+        };
+        menu.Items.Add(topItem);
 
         menu.Items.Add(new System.Windows.Controls.Separator());
         var closeItem = new System.Windows.Controls.MenuItem { Header = "Close" };

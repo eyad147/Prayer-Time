@@ -1,16 +1,25 @@
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace PrayerApp.Services;
 
 public class QuranReadingTracker
 {
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    internal static string? OverrideDirectory { get; set; }
+
+    private static string FilePath => Path.Combine(
+        OverrideDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PrayerApp", "quran_log.json");
 
+    private static string TimeFilePath => Path.Combine(
+        OverrideDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "PrayerApp", "quran_time_log.json");
+
     private Dictionary<string, int> _log = [];
+    private Dictionary<string, int> _timeLog = [];
     private bool _dirty;
+    private bool _timeDirty;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -20,39 +29,62 @@ public class QuranReadingTracker
 
     public void Load()
     {
-        try
+        var json = FileIO.SafeRead(FilePath);
+        if (json != null)
         {
-            if (!File.Exists(FilePath)) return;
-            var json = File.ReadAllText(FilePath);
-            var data = JsonSerializer.Deserialize<Dictionary<string, int>>(json, JsonOptions);
-            if (data != null) _log = data;
+            try
+            {
+                var data = JsonSerializer.Deserialize<Dictionary<string, int>>(json, JsonOptions);
+                if (data != null) _log = data;
+            }
+            catch
+            {
+                Logger.Log("Quran log corrupt — backing up and resetting.");
+                FileIO.BackupCorrupt(FilePath);
+                _log = [];
+            }
         }
-        catch
+        var timeJson = FileIO.SafeRead(TimeFilePath);
+        if (timeJson != null)
         {
-            _log = [];
+            try
+            {
+                var data = JsonSerializer.Deserialize<Dictionary<string, int>>(timeJson, JsonOptions);
+                if (data != null) _timeLog = data;
+            }
+            catch
+            {
+                Logger.Log("Quran time log corrupt — backing up and resetting.");
+                FileIO.BackupCorrupt(TimeFilePath);
+                _timeLog = [];
+            }
         }
     }
 
     public void Save()
     {
-        if (!_dirty) return;
         try
         {
-            var dir = Path.GetDirectoryName(FilePath);
-            if (dir != null) Directory.CreateDirectory(dir);
-            var json = JsonSerializer.Serialize(_log, JsonOptions);
-            File.WriteAllText(FilePath, json);
-            _dirty = false;
+            if (_dirty)
+            {
+                FileIO.AtomicWrite(FilePath, JsonSerializer.Serialize(_log, JsonOptions));
+                _dirty = false;
+            }
+            if (_timeDirty)
+            {
+                FileIO.AtomicWrite(TimeFilePath, JsonSerializer.Serialize(_timeLog, JsonOptions));
+                _timeDirty = false;
+            }
         }
-        catch
+        catch (Exception ex)
         {
-            // Silently fail
+            Logger.Log(ex, "Failed to save quran log");
         }
     }
 
     public void LogPages(DateOnly date, int pages)
     {
-        var key = date.ToString("yyyy-MM-dd");
+        var key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         if (pages <= 0)
             _log.Remove(key);
         else
@@ -61,9 +93,24 @@ public class QuranReadingTracker
         Save();
     }
 
+    public void LogMinutes(DateOnly date, int minutes)
+    {
+        if (minutes <= 0) return;
+        var key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        _timeLog[key] = (_timeLog.TryGetValue(key, out var existing) ? existing : 0) + minutes;
+        _timeDirty = true;
+        Save();
+    }
+
+    public int GetMinutes(DateOnly date)
+    {
+        var key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return _timeLog.TryGetValue(key, out var m) ? m : 0;
+    }
+
     public int GetDaily(DateOnly date)
     {
-        var key = date.ToString("yyyy-MM-dd");
+        var key = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         return _log.TryGetValue(key, out var p) ? p : 0;
     }
 
@@ -85,27 +132,25 @@ public class QuranReadingTracker
         return total;
     }
 
-    public int GetTotal()
-    {
-        return _log.Values.Sum();
-    }
+    public int GetTotal() => _log.Values.Sum();
 
-    public int GetJuz()
+    public int GetJuz() => GetTotal() / 20;
+
+    public int GetKhatmCount()
     {
-        return GetTotal() / 20;
+        var total = GetTotal();
+        return total / 604; // 604 pages = 1 complete Quran
     }
 
     public int GetStreak()
     {
         var streak = 0;
         var day = DateOnly.FromDateTime(DateTime.Today);
-
         while (GetDaily(day) > 0)
         {
             streak++;
             day = day.AddDays(-1);
         }
-
         return streak;
     }
 
@@ -136,7 +181,6 @@ public class QuranReadingTracker
                 currentStreak = 1;
             }
         }
-
         return maxStreak;
     }
 
@@ -147,5 +191,48 @@ public class QuranReadingTracker
             .Where(x => x.Date != DateOnly.MinValue)
             .OrderByDescending(x => x.Date)
             .Take(count);
+    }
+
+    public string ExportToCsv()
+    {
+        var lines = new List<string> { "Date,Pages,Minutes" };
+        var dates = _log.Keys.Union(_timeLog.Keys)
+            .Distinct()
+            .OrderBy(k => k)
+            .ToList();
+
+        foreach (var key in dates)
+        {
+            var pages = _log.TryGetValue(key, out var p) ? p : 0;
+            var mins = _timeLog.TryGetValue(key, out var m) ? m : 0;
+            lines.Add($"{key},{pages},{mins}");
+        }
+
+        var csv = string.Join(Environment.NewLine, lines);
+        var exportPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+            $"quran_log_{DateTime.Now:yyyy-MM-dd}.csv");
+        FileIO.AtomicWrite(exportPath, csv);
+        return exportPath;
+    }
+
+    public (int[] Pages, int[] Minutes) GetWeeklyArrays(int weeks = 4)
+    {
+        var pages = new int[weeks];
+        var minutes = new int[weeks];
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        for (int w = 0; w < weeks; w++)
+        {
+            var weekStart = today.AddDays(-(int)today.DayOfWeek - (w * 7));
+            for (int d = 0; d < 7; d++)
+            {
+                var date = weekStart.AddDays(d);
+                pages[w] += GetDaily(date);
+                minutes[w] += GetMinutes(date);
+            }
+        }
+
+        return (pages, minutes);
     }
 }

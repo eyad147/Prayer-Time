@@ -1,0 +1,227 @@
+<Window x:Class="PrayerApp.Views.ClockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="clr-namespace:PrayerApp.Models"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Width="320"
+        SizeToContent="Height"
+         MouseLeftButtonDown="OnDragMove"
+         MouseLeftButtonUp="OnDragRelease"
+         MouseRightButtonUp="OnRightClick"
+         Deactivated="OnDeactivated"
+         FontFamily="Segoe UI Variable Display, Segoe UI">
+    <Window.Resources>
+        <!-- Modern glassmorphism card style -->
+        <Style x:Key="GlassCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource GlassBg}"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="24" ShadowDepth="0" Opacity="0.3"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Accent pulse animation for seconds -->
+        <Storyboard x:Key="SecondPulse" RepeatBehavior="Forever">
+            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.4" To="1" Duration="0:0:1" AutoReverse="True"/>
+        </Storyboard>
+
+        <!-- Clock face styles -->
+        <Style x:Key="ClockHand" TargetType="Line">
+            <Setter Property="Stroke" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="StrokeThickness" Value="3"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="X1" Value="0"/>
+            <Setter Property="Y1" Value="0"/>
+        </Style>
+
+        <Style x:Key="ClockHandSecond" TargetType="Line" BasedOn="{StaticResource ClockHand}">
+            <Setter Property="Stroke" Value="{DynamicResource Accent}"/>
+            <Setter Property="StrokeThickness" Value="2"/>
+        </Style>
+
+        <Style x:Key="ClockHandHour" TargetType="Line" BasedOn="{StaticResource ClockHand}">
+            <Setter Property="StrokeThickness" Value="5"/>
+        </Style>
+
+        <Style x:Key="ClockHandMinute" TargetType="Line" BasedOn="{StaticResource ClockHand}">
+            <Setter Property="StrokeThickness" Value="3"/>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder"
+            Background="Transparent"
+            TextElement.Foreground="{DynamicResource TextPrimary}"
+            MouseLeftButtonDown="OnDragMove">
+        <Grid x:Name="MainGrid" Margin="4">
+            <!-- Digital Clock Style (default) -->
+            <Grid x:Name="DigitalClock" Visibility="Visible">
+                <Border Style="{StaticResource GlassCard}" Padding="20,16">
+                    <StackPanel>
+                        <!-- Time -->
+                        <Grid HorizontalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="TimeHours" FontSize="72" FontWeight="Thin" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="TimeColon" Grid.Column="1" FontSize="72" FontWeight="Thin" Foreground="{DynamicResource Accent}" Text=":"/>
+                            <TextBlock x:Name="TimeMinutes" Grid.Column="2" FontSize="72" FontWeight="Thin" Foreground="{DynamicResource TextPrimary}"/>
+                        </Grid>
+
+                        <!-- Seconds (smaller, pulsing) -->
+                        <TextBlock x:Name="TimeSeconds"
+                                   FontSize="18"
+                                   FontWeight="Light"
+                                   Foreground="{DynamicResource Accent}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,-8,0,4">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <!-- AM/PM or 24h indicator -->
+                        <TextBlock x:Name="TimeAmPm"
+                                   FontSize="12"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,-4,0,8"/>
+
+                        <!-- Date row -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                            <TextBlock x:Name="DateText" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock Text="  •  " FontSize="13" Foreground="{DynamicResource TextMuted}"/>
+                            <TextBlock x:Name="HijriText" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Accent}"/>
+                        </StackPanel>
+
+                        <!-- Islamic event -->
+                        <TextBlock x:Name="EventText"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMuted}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,2,0,0"
+                                   Visibility="Collapsed"/>
+
+                        <!-- Next prayer info -->
+                        <Border x:Name="NextPrayerPanel"
+                                Margin="0,12,0,0"
+                                Padding="12,8"
+                                Background="{DynamicResource Accent}"
+                                CornerRadius="10"
+                                Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock x:Name="NextPrayerIcon" FontSize="14" Foreground="{DynamicResource TextAccent}" Text="⏰"/>
+                                <TextBlock x:Name="NextPrayerText" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextAccent}" Margin="6,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Settings hint -->
+                        <TextBlock x:Name="HintText"
+                                   Text="Right-click for options • Drag to move"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource TextMuted}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,8,0,0"
+                                   Opacity="0.7"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Analog Clock Style -->
+            <Grid x:Name="AnalogClock" Visibility="Collapsed">
+                <Border Style="{StaticResource GlassCard}" Padding="20">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Analog clock face -->
+                        <Viewbox Grid.Row="1" Width="240" Height="240">
+                            <Canvas Width="240" Height="240">
+                                <!-- Clock face background -->
+                                <Ellipse Width="240" Height="240"
+                                         Fill="{DynamicResource CardBg}"
+                                         Stroke="{DynamicResource GlassBorder}"
+                                         StrokeThickness="2"/>
+
+                                <!-- Hour markers -->
+                                <Canvas x:Name="HourMarkersCanvas"/>
+
+                                <!-- Hour hand -->
+                                <Line x:Name="HourHand" Style="{StaticResource ClockHandHour}" X2="0" Y2="-70" Canvas.Left="120" Canvas.Top="120">
+                                    <Line.RenderTransform>
+                                        <RotateTransform x:Name="HourHandTransform" CenterX="0" CenterY="0"/>
+                                    </Line.RenderTransform>
+                                </Line>
+
+                                <!-- Minute hand -->
+                                <Line x:Name="MinuteHand" Style="{StaticResource ClockHandMinute}" X2="0" Y2="-95" Canvas.Left="120" Canvas.Top="120">
+                                    <Line.RenderTransform>
+                                        <RotateTransform x:Name="MinuteHandTransform" CenterX="0" CenterY="0"/>
+                                    </Line.RenderTransform>
+                                </Line>
+
+                                <!-- Second hand -->
+                                <Line x:Name="SecondHand" Style="{StaticResource ClockHandSecond}" X2="0" Y2="-105" Canvas.Left="120" Canvas.Top="120">
+                                    <Line.RenderTransform>
+                                        <RotateTransform x:Name="SecondHandTransform" CenterX="0" CenterY="0"/>
+                                    </Line.RenderTransform>
+                                </Line>
+
+                                <!-- Center dot -->
+                                <Ellipse Width="12" Height="12" Fill="{DynamicResource Accent}" Canvas.Left="114" Canvas.Top="114"/>
+                                <Ellipse Width="6" Height="6" Fill="{DynamicResource TextAccent}" Canvas.Left="117" Canvas.Top="117"/>
+                            </Canvas>
+                        </Viewbox>
+
+                        <!-- Digital time below analog -->
+                        <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,12,0,0">
+                            <TextBlock x:Name="AnalogTimeText" FontSize="24" FontWeight="Light" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="AnalogDateText" FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="AnalogHijriText" FontSize="12" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                            <Border x:Name="AnalogNextPrayerPanel"
+                                    Margin="0,10,0,0"
+                                    Padding="10,6"
+                                    Background="{DynamicResource Accent}"
+                                    CornerRadius="8"
+                                    Visibility="Collapsed">
+                                <TextBlock x:Name="AnalogNextPrayerText" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TextAccent}" HorizontalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Minimal Style (compact, just time) -->
+            <Grid x:Name="MinimalClock" Visibility="Collapsed">
+                <Border Style="{StaticResource GlassCard}" Padding="16,10" CornerRadius="12">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock x:Name="MinimalTime" FontSize="36" FontWeight="Thin" Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock x:Name="MinimalSeconds" FontSize="18" FontWeight="Light" Foreground="{DynamicResource Accent}" Margin="4,0,0,6" VerticalAlignment="Bottom"/>
+                        <TextBlock x:Name="MinimalAmPm" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondary}" Margin="4,0,0,6" VerticalAlignment="Bottom"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -5,8 +5,10 @@ namespace PrayerApp.Services;
 
 public class TasbihTracker
 {
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    internal static string? OverrideDirectory { get; set; }
+
+    private static string FilePath => Path.Combine(
+        OverrideDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PrayerApp", "tasbih.json");
 
     private Dictionary<string, int> _counts = [];
@@ -19,15 +21,17 @@ public class TasbihTracker
 
     public void Load()
     {
+        var json = FileIO.SafeRead(FilePath);
+        if (json == null) return;
         try
         {
-            if (!File.Exists(FilePath)) return;
-            var json = File.ReadAllText(FilePath);
             var data = JsonSerializer.Deserialize<Dictionary<string, int>>(json, JsonOptions);
             if (data != null) _counts = data;
         }
         catch
         {
+            Logger.Log("Tasbih log corrupt — backing up and resetting.");
+            FileIO.BackupCorrupt(FilePath);
             _counts = [];
         }
     }
@@ -37,13 +41,13 @@ public class TasbihTracker
         if (!_dirty) return;
         try
         {
-            var dir = Path.GetDirectoryName(FilePath);
-            if (dir != null) Directory.CreateDirectory(dir);
-            var json = JsonSerializer.Serialize(_counts, JsonOptions);
-            File.WriteAllText(FilePath, json);
+            FileIO.AtomicWrite(FilePath, JsonSerializer.Serialize(_counts, JsonOptions));
             _dirty = false;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Logger.Log(ex, "Failed to save tasbih log");
+        }
     }
 
     public int GetCount(string name)

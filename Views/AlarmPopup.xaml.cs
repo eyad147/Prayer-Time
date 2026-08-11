@@ -12,8 +12,8 @@ public partial class AlarmPopup : Window
         InitializeComponent();
         _prayerName = prayerName;
         PrayerNameText.Text = prayerName;
-        TimeText.Text = DateTime.Now.ToString("hh:mm tt");
-        DateText.Text = DateTime.Now.ToString("dddd, d MMMM yyyy");
+        TimeText.Text = DateTime.Now.ToString("hh:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+        DateText.Text = DateTime.Now.ToString("dddd, d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private void OnDragMove(object sender, MouseButtonEventArgs e)

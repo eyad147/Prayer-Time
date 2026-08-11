@@ -8,14 +8,19 @@ namespace PrayerApp.Views;
 public partial class AzkarPopup : Window
 {
     private readonly DispatcherTimer _dismissTimer;
+    private readonly AzkarItem _azkar;
+    private int _count;
 
     public AzkarPopup()
     {
         InitializeComponent();
 
-        var azkar = AzkarData.GetRandom();
-        ArabicText.Text = azkar.Arabic;
-        TransliterationText.Text = azkar.Transliteration;
+        _azkar = AzkarData.GetRandomFromAnyCategory();
+        ArabicText.Text = _azkar.Arabic;
+        TransliterationText.Text = _azkar.Transliteration;
+        CategoryText.Text = $"✦ {_azkar.Category} ✦";
+        _count = 0;
+        UpdateCounter();
 
         var dismissSeconds = App.Settings.AzkarDismissTimeout;
         TimerText.Text = $"Auto-dismiss in {dismissSeconds}s";
@@ -36,6 +41,21 @@ public partial class AzkarPopup : Window
             }
         };
         _dismissTimer.Start();
+    }
+
+    private void UpdateCounter()
+    {
+        var target = _azkar.RecommendedCount;
+        CounterText.Text = $"{_count} / {target}";
+        RecommendedText.Text = _count >= target ? "✓ Completed" : "Tap to count";
+    }
+
+    private void OnCounterTap(object sender, MouseButtonEventArgs e)
+    {
+        _count++;
+        if (_count > _azkar.RecommendedCount)
+            _count = 0;
+        UpdateCounter();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

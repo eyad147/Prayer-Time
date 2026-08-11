@@ -41,3 +41,25 @@ public class PrayerApiWeekday
 {
     public string En { get; set; } = "";
 }
+
+/// <summary>Response shape of /v1/hijriCalendar/{y}/{m} (Data is one item per day).</summary>
+public class HijriMonthResponse
+{
+    public int Code { get; set; }
+    public string Status { get; set; } = "";
+    public List<PrayerApiDateInfo> Data { get; set; } = [];
+}
+
+/// <summary>Response shape of /v1/gToHijri and /v1/hijriToGregorian.</summary>
+public class ConversionResponse
+{
+    public int Code { get; set; }
+    public string Status { get; set; } = "";
+    public ConversionData Data { get; set; } = new();
+}
+
+public class ConversionData
+{
+    public PrayerApiDateInfo Date { get; set; } = new();
+}
+
